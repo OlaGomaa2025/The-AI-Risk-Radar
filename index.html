@@ -1,0 +1,1104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The AI Risk Radar</title>
+<style>
+/* ============ TOKENS ============ */
+:root{
+  --slate:#2b3a55; --slate2:#4a5a78; --peri:#6f84d6; --teal:#24807f; --peach:#f2b89a; --amber:#e9a94b;
+  --low:#2e9e6a; --lowt:#1c6e48; --med:#e3a21a; --medt:#7d5300; --high:#e8681c; --hight:#9c3f0a; --unacc:#d23b3b; --unacct:#9e2228;
+  --glass:rgba(255,255,255,.86); --line:rgba(43,58,85,.16);
+  --shadow:0 18px 50px rgba(43,58,85,.25),0 3px 10px rgba(43,58,85,.12);
+  --focus:0 0 0 3px #fff,0 0 0 6px #3557c4;
+  --tb:60px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#efe4da;color:var(--slate);
+  font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:disabled{cursor:not-allowed}
+:focus{outline:none}
+:focus-visible{outline:none;box-shadow:var(--focus)!important}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+h2,h3,h4,p{margin:0}
+
+#stage{position:relative;width:100%;height:100%;min-height:460px;overflow:hidden}
+#office{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cloud{animation:drift 60s linear infinite alternate}
+@keyframes drift{to{transform:translateX(60px)}}
+.leaf{transform-origin:bottom center;animation:sway 7s ease-in-out infinite alternate}
+@keyframes sway{to{transform:rotate(2deg)}}
+.steam{animation:steam 4s ease-in-out infinite;opacity:0}
+@keyframes steam{30%{opacity:.5}100%{opacity:0;transform:translateY(-26px)}}
+
+/* ============ DESKTOP ============ */
+#desktop{position:absolute;left:0;right:0;top:0;bottom:var(--tb)}
+.icons{position:absolute;left:14px;top:16px;display:flex;flex-direction:column;gap:12px;z-index:2}
+.dicon{position:relative;width:84px;padding:8px 4px;border:0;border-radius:12px;background:transparent;display:flex;flex-direction:column;align-items:center;gap:6px}
+.dicon:hover{background:rgba(255,255,255,.35)}
+.dicon svg{width:46px;height:46px;filter:drop-shadow(0 4px 6px rgba(43,58,85,.3))}
+.dicon span{font-size:12px;font-weight:600;color:#fff;text-shadow:0 1px 3px rgba(20,30,50,.8);text-align:center;line-height:1.2}
+.dicon .badge{position:absolute;top:2px;right:14px;min-width:18px;height:18px;border-radius:9px;background:var(--unacc);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;font-style:normal}
+.dicon.bump svg{animation:bump .5s}
+@keyframes bump{40%{transform:translateY(-6px) scale(1.08)}70%{transform:translateY(2px) scale(.97)}}
+
+/* ============ WINDOWS ============ */
+.win{position:absolute;display:flex;flex-direction:column;background:var(--glass);
+  -webkit-backdrop-filter:blur(16px) saturate(1.2);backdrop-filter:blur(16px) saturate(1.2);
+  border:1px solid rgba(255,255,255,.75);border-radius:16px;box-shadow:var(--shadow);max-height:calc(100% - 28px);overflow:hidden}
+.win[hidden]{display:none}
+.win:not(.active){box-shadow:0 10px 30px rgba(43,58,85,.18)}
+#winProposal .tbar{background:rgba(252,228,210,.96)}#winRadar .tbar{background:rgba(219,227,252,.96)}
+.win:not(.active) .tbar{opacity:.85;background:rgba(236,240,248,.7)}
+#winProposal{background:rgba(255,244,234,.92);left:112px;top:18px;width:min(40%,520px)}
+#winRadar{background:rgba(238,242,255,.92);right:20px;top:18px;width:min(calc(60% - 152px),700px)}
+#winDone{left:0;right:0;margin:0 auto;top:5%;width:min(92%,640px)}
+.win.opening{animation:winOpen .42s cubic-bezier(.2,.9,.3,1.15)}
+@keyframes winOpen{from{opacity:0;transform:translateY(28px) scale(.9)}}
+.win.minimising{animation:winMin .26s ease-in forwards;pointer-events:none}
+@keyframes winMin{to{opacity:0;transform:translateY(55%) scale(.35)}}
+.win.closing{animation:winClose .2s ease-in forwards;pointer-events:none}
+@keyframes winClose{to{opacity:0;transform:scale(.94)}}
+
+.tbar{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;background:rgba(244,247,252,.92);border-bottom:1px solid var(--line);flex:none;cursor:default}
+.tbar h2{font-size:14px;font-weight:700;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbar .tico{width:22px;height:22px;flex:none}
+.tctl{display:flex;gap:4px}
+.tb{width:36px;height:32px;border:0;border-radius:8px;background:transparent;display:grid;place-items:center}
+.tb svg{width:14px;height:14px;stroke:var(--slate);stroke-width:2.2;fill:none;stroke-linecap:round}
+.tb:hover{background:rgba(43,58,85,.1)}
+.tb.x:hover{background:#e7514f}.tb.x:hover svg{stroke:#fff}
+.wbody{position:relative;padding:18px 20px 20px;overflow:auto;flex:1;min-height:0}
+.wbody.swap{animation:swap .45s ease}
+@keyframes swap{from{opacity:0;transform:translateX(16px)}}
+
+/* proposal */
+.eyebrow{font-size:11px;letter-spacing:.14em;font-weight:700;color:var(--teal);text-transform:uppercase}
+.ptitle{font-size:clamp(18px,2.1vw,24px);line-height:1.25;margin:6px 0 10px;font-weight:700}
+.meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--slate2);padding:10px 0;border-top:1px dashed var(--line);border-bottom:1px dashed var(--line);margin-bottom:12px}
+.meta b{color:var(--slate)}
+.lead{font-size:15px;line-height:1.55}
+.quote{font-size:15.5px;line-height:1.6;padding:14px 16px;border-left:4px solid var(--peri);background:rgba(111,132,214,.09);border-radius:0 10px 10px 0;margin:12px 0 16px}
+.facts{margin:12px 0 0;padding:0;list-style:none;display:grid;gap:7px}
+.facts li{font-size:14px;line-height:1.45;padding-left:22px;position:relative}
+.facts li::before{content:"";position:absolute;left:4px;top:7px;width:8px;height:8px;border-radius:2px;background:var(--peach);transform:rotate(45deg)}
+.ph{display:inline-block;margin-bottom:8px;font-size:11.5px;font-weight:700;padding:4px 9px;border-radius:6px;background:#fff3cd;color:#6b4b00;border:1px dashed #b8860b}
+.stamp{display:inline-flex;align-items:center;gap:6px;margin-top:14px;font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;border:1.5px solid currentColor}
+.scanning::after{content:"";position:absolute;left:0;right:0;top:-40%;height:40%;pointer-events:none;
+  background:linear-gradient(transparent,rgba(36,128,127,.16) 45%,rgba(36,128,127,.38) 50%,rgba(36,128,127,.16) 55%,transparent);animation:scanY 1.3s ease-in-out 2}
+@keyframes scanY{to{top:100%}}
+
+/* buttons */
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.btn{border:0;border-radius:999px;padding:11px 20px;min-height:44px;font-weight:700;font-size:14.5px;background:var(--slate);color:#fff;box-shadow:0 4px 12px rgba(43,58,85,.25);transition:transform .15s,background .15s,opacity .15s}
+.btn:hover:not(:disabled){transform:translateY(-1px);background:#1f2b42}
+.btn:disabled{opacity:.42;box-shadow:none}
+.btn.teal{background:var(--teal)}.btn.teal:hover:not(:disabled){background:#1a6463}
+.btn.ghost{background:rgba(255,255,255,.75);color:var(--slate);box-shadow:inset 0 0 0 1.5px var(--line)}
+.btn.ghost:hover:not(:disabled){background:#fff}
+.btn.reject{background:var(--unacct)}.btn.reject:hover:not(:disabled){background:#7d161b}
+.btn svg{width:16px;height:16px;vertical-align:-3px;margin-right:6px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+
+/* radar */
+.rhead{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.radar{position:relative;flex:none;width:64px;height:64px;border-radius:50%;
+  background:radial-gradient(circle,rgba(36,128,127,.1) 0 22%,transparent 23% 44%,rgba(36,128,127,.1) 45% 46%,transparent 47% 70%,rgba(36,128,127,.14) 71% 72%,transparent 73%),radial-gradient(circle,#f3faf9,#dbeeee);
+  box-shadow:inset 0 0 0 2px rgba(36,128,127,.35),0 4px 14px rgba(36,128,127,.2);overflow:hidden}
+.radar.big{width:clamp(120px,18vw,170px);height:clamp(120px,18vw,170px);margin:0 auto 14px}
+.radar::before,.radar::after{content:"";position:absolute;background:rgba(36,128,127,.2)}
+.radar::before{left:50%;top:0;bottom:0;width:1px}.radar::after{top:50%;left:0;right:0;height:1px}
+.sweep{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,rgba(36,128,127,.45),rgba(36,128,127,0) 70deg,transparent);animation:spin 3.2s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.blip{position:absolute;width:10%;height:10%;border-radius:50%;animation:blip 3.2s ease-in-out infinite}
+@keyframes blip{0%,100%{opacity:.35;transform:scale(.8)}50%{opacity:1;transform:scale(1.15)}}
+.rhead h3{font-size:clamp(16px,1.8vw,20px);font-weight:800}
+.rhead p{font-size:13px;color:var(--slate2);margin-top:2px}
+
+.levels{display:grid;gap:9px}
+.lvl{position:relative;overflow:hidden;display:flex;gap:12px;align-items:flex-start;padding:11px 14px;border-radius:12px;background:rgba(255,255,255,.75);border:1px solid var(--line);border-left:6px solid var(--c);opacity:0;transform:translateX(-14px);animation:lvlIn .55s ease forwards}
+.lvl::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.9),transparent);transform:translateX(-100%);animation:shimmer 1s ease .2s forwards;animation-delay:inherit}
+@keyframes lvlIn{to{opacity:1;transform:none}}
+@keyframes shimmer{to{transform:translateX(100%)}}
+.dot{flex:none;width:14px;height:14px;margin-top:3px;border-radius:50%;background:var(--c);box-shadow:0 0 0 4px var(--cs);animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 7px transparent}}
+.lvl h4,.lvcard h4{font-size:14px;letter-spacing:.08em;font-weight:800;color:var(--ct)}
+.lvl p,.lvcard p{font-size:13.5px;line-height:1.45;margin-top:2px}
+
+.c-low{--c:var(--low);--ct:var(--lowt);--cs:rgba(46,158,106,.22)}
+.c-medium{--c:var(--med);--ct:var(--medt);--cs:rgba(227,162,26,.25)}
+.c-high{--c:var(--high);--ct:var(--hight);--cs:rgba(232,104,28,.22)}
+.c-unacceptable{--c:var(--unacc);--ct:var(--unacct);--cs:rgba(210,59,59,.22)}
+
+.q{font-size:14.5px;font-weight:600;margin-bottom:10px}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lvcard{position:relative;text-align:left;padding:12px 14px 12px 16px;border-radius:12px;background:var(--cs);border:2px solid var(--c);border-left:8px solid var(--c);min-height:84px;transition:transform .15s,border-color .15s,box-shadow .15s}
+.lvcard:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 6px 16px rgba(43,58,85,.12)}
+.lvcard[aria-checked=true]{border-color:var(--c);background:#fff;outline:3px solid var(--c);box-shadow:0 0 0 4px var(--cs)}
+.lvcard[aria-checked=true]::after{content:"✓";position:absolute;right:10px;top:8px;width:22px;height:22px;border-radius:50%;background:var(--c);color:#fff;font-size:13px;font-weight:800;display:grid;place-items:center}
+.lvcard:disabled{cursor:default}
+.lvcard.dim{opacity:.45}
+.lvcard.correct{border-color:var(--c);background:#fff;animation:glow 1.6s ease 2}
+.lvcard.correct .tag,.lvcard.wrong .tag{display:inline-block;margin-top:6px;font-size:11.5px;font-weight:800;padding:2px 8px;border-radius:999px;background:var(--c);color:#fff}
+.lvcard.wrong .tag{background:#5d6880}
+@keyframes glow{50%{box-shadow:0 0 0 9px var(--cs)}}
+
+.fb{margin-top:14px;padding:14px 16px;border-radius:12px;background:rgba(255,255,255,.9);border:1px solid var(--line);border-left:6px solid var(--c);animation:fbIn .4s ease}
+@keyframes fbIn{from{opacity:0;transform:translateY(8px)}}
+.fb h4{font-size:15px;margin-bottom:6px;display:flex;align-items:center;gap:8px}
+.fb p{font-size:14px;line-height:1.55}
+.fb p+p{margin-top:6px}
+.fb .ic{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:14px;flex:none}
+
+/* safeguards */
+.sghead{padding:12px 14px;border-radius:12px;background:linear-gradient(120deg,rgba(111,132,214,.14),rgba(242,184,154,.18));margin-bottom:12px;animation:fbIn .5s ease}
+.sghead h3{font-size:13.5px;letter-spacing:.06em;font-weight:800;color:#33489c}
+.sghead p{font-size:13.5px;line-height:1.5;margin-top:4px}
+.lvpill{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:800;padding:3px 10px;border-radius:999px;background:var(--cs);color:var(--ct);border:1.5px solid var(--c)}
+.sggrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.sg{display:flex;gap:10px;align-items:flex-start;text-align:left;padding:10px 12px;min-height:48px;border-radius:10px;border:1.5px solid var(--line);background:rgba(255,255,255,.82);font-size:13.5px;line-height:1.35;font-weight:600;transition:border-color .15s,background .15s,transform .15s;opacity:0;animation:lvlIn .4s ease forwards}
+.sg:hover:not(:disabled){border-color:var(--peri)}
+.sg .box{flex:none;width:20px;height:20px;border-radius:6px;border:2px solid #8f9ab0;display:grid;place-items:center;background:#fff;color:#fff;font-size:13px;font-weight:900;margin-top:-1px}
+.sg[aria-pressed=true]{border-color:var(--peri);background:#eef1ff}
+.sg[aria-pressed=true] .box{background:var(--peri);border-color:var(--peri)}
+.sg:disabled{cursor:default}
+.sg .why{display:block;font-size:12px;font-weight:600;margin-top:3px}
+.sg.ok{border-color:var(--low);background:#eaf7f0}.sg.ok .why{color:var(--lowt)}
+.sg.missed{border:2px dashed var(--med);background:#fff8e6}.sg.missed .why{color:var(--medt)}
+.sg.extra{border-color:var(--unacc);background:#fdeeee}.sg.extra .why{color:var(--unacct)}
+.sg.neutral{opacity:.6!important}
+.selcount{font-size:12.5px;color:var(--slate2);margin-left:auto}
+.rejected-stamp{display:inline-block;font-size:22px;font-weight:900;letter-spacing:.12em;color:var(--unacct);border:3px solid var(--unacct);padding:4px 14px;border-radius:8px;transform:rotate(-6deg);animation:stamp .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes stamp{from{transform:rotate(-6deg) scale(2.2);opacity:0}}
+
+/* done */
+.done{text-align:center}
+.done h2{font-size:clamp(20px,2.6vw,28px);letter-spacing:.06em;font-weight:900;margin:6px 0 8px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:18px 0}
+.stat{padding:14px 10px;border-radius:14px;background:rgba(255,255,255,.85);border:1px solid var(--line);border-top:5px solid var(--c);opacity:0;animation:lvlIn .5s ease forwards}
+.stat b{display:block;font-size:clamp(24px,3vw,34px);color:var(--ct)}
+.stat span{font-size:12.5px;line-height:1.35;display:block;margin-top:4px}
+.closing-q{font-size:15.5px;line-height:1.6;font-style:italic;padding:14px 18px;border-radius:12px;background:rgba(36,128,127,.09);border:1px solid rgba(36,128,127,.25)}
+
+/* ============ FLY DOC / TOAST ============ */
+#fly{position:absolute;width:58px;height:70px;z-index:60;pointer-events:none;display:none}
+#fly svg{width:100%;height:100%;filter:drop-shadow(0 10px 10px rgba(43,58,85,.35))}
+#toast{position:absolute;right:16px;top:16px;z-index:70;width:min(340px,calc(100% - 32px));display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.94);box-shadow:var(--shadow);border-left:5px solid var(--teal);transform:translateX(120%);transition:transform .45s cubic-bezier(.2,.9,.3,1.1)}
+#toast.show{transform:none}
+#toast .ti{width:36px;height:36px;border-radius:10px;background:var(--teal);display:grid;place-items:center;flex:none;animation:ring 1s ease 2}
+#toast .ti svg{width:20px;height:20px;stroke:#fff;fill:none;stroke-width:2}
+@keyframes ring{20%{transform:rotate(-12deg)}40%{transform:rotate(10deg)}60%{transform:rotate(-6deg)}80%{transform:rotate(0)}}
+#toast b{display:block;font-size:12.5px;letter-spacing:.1em;color:var(--teal)}
+#toast span{font-size:13px;color:var(--slate2)}
+
+/* ============ SPLASH ============ */
+#splash{position:absolute;inset:0;bottom:var(--tb);display:grid;place-items:center;z-index:80;padding:16px}
+#splash .card{width:min(460px,100%);padding:26px 26px 22px;border-radius:20px;background:var(--glass);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:var(--shadow);text-align:center;animation:winOpen .6s ease}
+#splash h1{font-size:clamp(24px,3.4vw,32px);margin:10px 0 8px;letter-spacing:.02em}
+#splash p{font-size:14.5px;line-height:1.55;color:var(--slate2);margin-bottom:16px}
+#splash small{display:block;margin-top:12px;font-size:12px;color:var(--slate2)}
+
+/* ============ TASKBAR ============ */
+#taskbar{position:absolute;left:0;right:0;bottom:0;height:var(--tb);z-index:50;display:flex;align-items:center;gap:8px;padding:0 10px;
+  background:rgba(250,246,241,.8);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:1px solid rgba(255,255,255,.8);box-shadow:0 -6px 20px rgba(43,58,85,.12)}
+.tapp{position:relative;height:44px;min-width:44px;padding:0 12px;border:0;border-radius:10px;background:transparent;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600}
+.tapp:hover{background:rgba(43,58,85,.08)}
+.tapp svg{width:24px;height:24px;flex:none}
+.tapp.open::after{content:"";position:absolute;left:50%;bottom:3px;width:6px;height:3px;border-radius:2px;background:var(--slate2);transform:translateX(-50%)}
+.tapp.active{background:rgba(255,255,255,.85);box-shadow:inset 0 0 0 1px var(--line)}
+.tapp.active::after{width:18px;background:var(--peri)}
+.tsep{width:1px;height:30px;background:var(--line)}
+.current{flex:1;min-width:0;font-size:12.5px;color:var(--slate2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.current b{color:var(--slate)}
+.prog{display:flex;align-items:center;gap:8px}
+.pips{display:flex;gap:5px}
+.pip{width:16px;height:16px;border-radius:50%;border:2px solid #9aa4b8;background:#fff;display:grid;place-items:center;font-size:9px;font-weight:900;color:#fff;transition:.3s}
+.pip.current{border-color:var(--peri);box-shadow:0 0 0 3px rgba(111,132,214,.3);animation:pulse 1.6s infinite}
+.pip.ok{background:var(--low);border-color:var(--low)}
+.pip.partial{background:var(--med);border-color:var(--med)}
+.pip.rejected{background:var(--unacc);border-color:var(--unacc)}
+.bar{width:90px;height:6px;border-radius:3px;background:rgba(43,58,85,.15);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--teal),var(--peri));transition:width .6s ease}
+.plabel{font-size:12px;font-weight:700;white-space:nowrap}
+.tbtn{width:44px;height:44px;border:0;border-radius:10px;background:transparent;display:grid;place-items:center}
+.tbtn:hover{background:rgba(43,58,85,.08)}
+.tbtn svg{width:22px;height:22px;fill:none;stroke:var(--slate);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tbtn[aria-pressed=false] svg{stroke:#8e97aa}
+
+#audioPanel{position:absolute;right:10px;bottom:calc(var(--tb) + 10px);z-index:90;width:min(290px,calc(100% - 20px));padding:16px;border-radius:14px;background:rgba(255,255,255,.96);box-shadow:var(--shadow);animation:winOpen .3s ease}
+#audioPanel[hidden]{display:none}
+#audioPanel h3{font-size:14px;margin-bottom:10px}
+.arow{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;margin-bottom:12px}
+.arow label{font-size:13px;font-weight:600}
+.arow input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--teal);height:28px}
+.arow input[type=checkbox]{width:20px;height:20px;accent-color:var(--teal);justify-self:end}
+
+body.big .wbody{zoom:1.2}
+.hint{margin-top:10px;padding:10px 14px;border-radius:10px;background:#fff8e1;border:1px solid #e9c46a;font-size:14px;animation:fbIn .3s}
+/* ============ RESPONSIVE ============ */
+@media (max-width:900px){
+  #winProposal,#winRadar{left:10px;right:10px;width:auto;top:10px}
+  .icons{display:none}
+  .tlabel{display:none}
+  .bar{display:none}
+}
+@media (max-width:620px){
+  .cards,.sggrid{grid-template-columns:1fr}
+  .stats{grid-template-columns:1fr}
+  .current{display:none}
+  .pip{width:12px;height:12px}
+  .pips{gap:3px}
+  .wbody{padding:14px}
+}
+@media (max-height:560px){ .wbody{padding:12px 16px} .radar.big{width:100px;height:100px} }
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div id="stage">
+
+<!-- ================= ILLUSTRATED OFFICE (background, mid-ground, foreground) ================= -->
+<svg id="office" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#efe4da"/><stop offset="1" stop-color="#e3d3c4"/></linearGradient>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b6cdec"/><stop offset=".6" stop-color="#e1eaf5"/><stop offset="1" stop-color="#f8dfca"/></linearGradient>
+    <radialGradient id="sun" cx=".78" cy=".28" r=".55"><stop offset="0" stop-color="#fff4dc" stop-opacity=".95"/><stop offset="1" stop-color="#fff4dc" stop-opacity="0"/></radialGradient>
+    <pattern id="winsA" width="18" height="22" patternUnits="userSpaceOnUse"><rect width="18" height="22" fill="#b2c1da"/><rect x="4" y="5" width="9" height="10" fill="#e4ecf6" opacity=".8"/></pattern>
+    <pattern id="winsB" width="22" height="26" patternUnits="userSpaceOnUse"><rect width="22" height="26" fill="#91a5c6"/><rect x="5" y="6" width="11" height="12" fill="#cfdcee" opacity=".8"/></pattern>
+    <pattern id="winsC" width="16" height="20" patternUnits="userSpaceOnUse"><rect width="16" height="20" fill="#a3a9d6"/><rect x="4" y="4" width="8" height="10" fill="#e2e5f7" opacity=".8"/></pattern>
+    <linearGradient id="wood" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b98659"/><stop offset="1" stop-color="#9c6b44"/></linearGradient>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c99f78"/><stop offset="1" stop-color="#ad8160"/></linearGradient>
+    <linearGradient id="deskTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dcab77"/><stop offset=".25" stop-color="#cc965f"/><stop offset="1" stop-color="#a87245"/></linearGradient>
+    <linearGradient id="beam" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff8ea" stop-opacity=".55"/><stop offset="1" stop-color="#fff8ea" stop-opacity="0"/></linearGradient>
+    <linearGradient id="pot" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f0c3a8"/><stop offset="1" stop-color="#d89a7c"/></linearGradient>
+    <radialGradient id="vig" cx=".5" cy=".42" r=".78"><stop offset=".62" stop-color="#2b3a55" stop-opacity="0"/><stop offset="1" stop-color="#2b3a55" stop-opacity=".25"/></radialGradient>
+    <filter id="blur6"><feGaussianBlur stdDeviation="6"/></filter>
+    <filter id="blur2"><feGaussianBlur stdDeviation="2"/></filter>
+  </defs>
+
+  <rect width="1600" height="900" fill="url(#wall)"/>
+  <!-- wainscot -->
+  <rect y="520" width="1600" height="150" fill="#dccbbb"/>
+  <rect y="518" width="1600" height="6" fill="#f3e9df"/>
+
+  <!-- WINDOW -->
+  <rect x="160" y="78" width="860" height="500" rx="8" fill="#000" opacity=".12" filter="url(#blur6)" transform="translate(8 10)"/>
+  <rect x="150" y="70" width="860" height="500" rx="8" fill="#f9f3ec"/>
+  <g>
+    <rect x="170" y="90" width="820" height="460" fill="url(#sky)"/>
+    <rect x="170" y="90" width="820" height="460" fill="url(#sun)"/>
+    <g class="cloud" opacity=".85" fill="#fff">
+      <ellipse cx="300" cy="160" rx="70" ry="18"/><ellipse cx="340" cy="150" rx="44" ry="20"/>
+      <ellipse cx="640" cy="130" rx="90" ry="16"/><ellipse cx="690" cy="122" rx="40" ry="16"/>
+      <ellipse cx="880" cy="190" rx="60" ry="12"/>
+    </g>
+    <!-- far city -->
+    <g fill="#c9d4e6">
+      <rect x="170" y="330" width="60" height="220"/><rect x="236" y="300" width="44" height="250"/><rect x="290" y="350" width="70" height="200"/>
+      <rect x="520" y="290" width="50" height="260"/><rect x="580" y="320" width="80" height="230"/><rect x="760" y="300" width="56" height="250"/>
+      <rect x="830" y="340" width="90" height="210"/><rect x="930" y="310" width="60" height="240"/>
+    </g>
+    <!-- mid city -->
+    <rect x="200" y="380" width="96" height="170" fill="url(#winsA)"/>
+    <rect x="360" y="300" width="110" height="250" fill="url(#winsB)"/>
+    <path d="M360 300 l55 -36 l55 36z" fill="#8a9dc0"/>
+    <rect x="490" y="400" width="84" height="150" fill="url(#winsC)"/>
+    <rect x="640" y="360" width="100" height="190" fill="url(#winsA)"/>
+    <rect x="800" y="330" width="120" height="220" fill="url(#winsB)"/>
+    <rect x="852" y="300" width="6" height="30" fill="#8a9dc0"/>
+    <!-- greenery -->
+    <g fill="#7fb6a6"><circle cx="190" cy="520" r="48"/><circle cx="250" cy="535" r="40"/><circle cx="460" cy="525" r="52"/><circle cx="530" cy="540" r="38"/><circle cx="700" cy="530" r="46"/><circle cx="930" cy="520" r="54"/><circle cx="980" cy="540" r="34"/></g>
+    <g fill="#5f9d8d"><circle cx="220" cy="545" r="34"/><circle cx="495" cy="545" r="36"/><circle cx="745" cy="548" r="30"/><circle cx="890" cy="548" r="38"/></g>
+  </g>
+  <!-- mullions -->
+  <g fill="#f9f3ec"><rect x="436" y="90" width="14" height="460"/><rect x="716" y="90" width="14" height="460"/><rect x="170" y="290" width="820" height="12"/></g>
+  <rect x="134" y="566" width="892" height="18" rx="4" fill="#fbf7f1"/>
+  <rect x="134" y="584" width="892" height="8" fill="#000" opacity=".07"/>
+
+  <!-- picture frame & clock -->
+  <rect x="1060" y="150" width="90" height="116" rx="4" fill="#fbf7f1" stroke="#c9b29b" stroke-width="5"/>
+  <rect x="1072" y="162" width="66" height="92" fill="#cfd8ee"/>
+  <circle cx="1105" cy="196" r="18" fill="#f2b89a"/><path d="M1072 254 l26 -34 l18 18 l22 -26 v42z" fill="#7b8fd9"/>
+
+  <!-- BOOKSHELF -->
+  <rect x="1196" y="108" width="340" height="560" rx="6" fill="#000" opacity=".14" filter="url(#blur6)" transform="translate(10 10)"/>
+  <rect x="1186" y="100" width="340" height="560" rx="6" fill="url(#wood)"/>
+  <rect x="1202" y="116" width="308" height="528" fill="#7e5536"/>
+  <g fill="#b98659"><rect x="1202" y="232" width="308" height="12"/><rect x="1202" y="362" width="308" height="12"/><rect x="1202" y="492" width="308" height="12"/></g>
+  <g>
+    <rect x="1214" y="150" width="20" height="82" fill="#7b8fd9"/><rect x="1236" y="140" width="16" height="92" fill="#2b3a55"/><rect x="1254" y="158" width="22" height="74" fill="#e9a94b"/>
+    <rect x="1278" y="146" width="14" height="86" fill="#24807f"/><rect x="1294" y="162" width="24" height="70" fill="#f2b89a"/>
+    <rect x="1330" y="168" width="18" height="64" fill="#5f8fd0" transform="rotate(-12 1339 232)"/>
+    <circle cx="1440" cy="200" r="22" fill="#f0c3a8"/><rect x="1418" y="214" width="44" height="18" rx="4" fill="#d89a7c"/>
+    <g fill="#6aa294"><ellipse cx="1430" cy="176" rx="10" ry="22" transform="rotate(-20 1430 176)"/><ellipse cx="1450" cy="172" rx="10" ry="24" transform="rotate(18 1450 172)"/></g>
+    <rect x="1214" y="290" width="60" height="72" rx="3" fill="#e8ecf6"/><rect x="1222" y="300" width="44" height="6" fill="#7b8fd9"/>
+    <rect x="1290" y="276" width="18" height="86" fill="#e9a94b"/><rect x="1310" y="270" width="20" height="92" fill="#4a5a78"/><rect x="1332" y="284" width="16" height="78" fill="#f2b89a"/>
+    <rect x="1350" y="278" width="22" height="84" fill="#24807f"/><rect x="1374" y="290" width="18" height="72" fill="#7b8fd9"/>
+    <rect x="1420" y="330" width="80" height="14" fill="#5f8fd0"/><rect x="1424" y="316" width="72" height="14" fill="#f2b89a"/><rect x="1418" y="344" width="84" height="18" fill="#2b3a55"/>
+    <rect x="1216" y="414" width="16" height="78" fill="#24807f"/><rect x="1234" y="404" width="22" height="88" fill="#f2b89a"/><rect x="1258" y="420" width="18" height="72" fill="#7b8fd9"/>
+    <rect x="1278" y="410" width="20" height="82" fill="#e9a94b"/><rect x="1300" y="416" width="14" height="76" fill="#4a5a78"/>
+    <rect x="1380" y="440" width="110" height="52" rx="6" fill="#dbe4f4"/><circle cx="1410" cy="466" r="14" fill="#7b8fd9"/><rect x="1432" y="456" width="46" height="6" rx="3" fill="#4a5a78"/><rect x="1432" y="468" width="34" height="6" rx="3" fill="#9aa4b8"/>
+    <rect x="1214" y="560" width="120" height="84" rx="4" fill="#c79563"/><rect x="1350" y="560" width="148" height="84" rx="4" fill="#c79563"/>
+    <circle cx="1274" cy="602" r="5" fill="#7e5536"/><circle cx="1424" cy="602" r="5" fill="#7e5536"/>
+  </g>
+
+  <!-- floor -->
+  <rect y="668" width="1600" height="232" fill="url(#floor)"/>
+  <g stroke="#b88d68" stroke-width="2" opacity=".6"><line x1="0" y1="700" x2="1600" y2="700"/><line x1="0" y1="740" x2="1600" y2="740"/></g>
+  <!-- light beams -->
+  <polygon points="170,90 990,90 1300,900 420,900" fill="url(#beam)" opacity=".45"/>
+
+  <!-- tall plant (mid-ground left) -->
+  <g transform="translate(40 330)">
+    <ellipse cx="60" cy="345" rx="70" ry="12" fill="#000" opacity=".12" filter="url(#blur2)"/>
+    <g class="leaf" fill="#5f9d8d">
+      <ellipse cx="40" cy="120" rx="22" ry="80" transform="rotate(-22 40 120)"/>
+      <ellipse cx="88" cy="110" rx="22" ry="86" transform="rotate(18 88 110)"/>
+      <ellipse cx="62" cy="70" rx="20" ry="80" fill="#7fb6a6"/>
+      <ellipse cx="20" cy="190" rx="18" ry="60" transform="rotate(-48 20 190)" fill="#7fb6a6"/>
+      <ellipse cx="110" cy="190" rx="18" ry="60" transform="rotate(46 110 190)"/>
+    </g>
+    <path d="M18 250 h86 l-10 95 h-66z" fill="url(#pot)"/>
+    <rect x="12" y="244" width="98" height="14" rx="4" fill="#f4cdb5"/>
+  </g>
+
+  <!-- DESK (foreground) -->
+  <path d="M0 742 Q800 728 1600 742 V900 H0Z" fill="#000" opacity=".12" filter="url(#blur6)"/>
+  <rect y="748" width="1600" height="152" fill="url(#deskTop)"/>
+  <rect y="744" width="1600" height="8" fill="#e8c193"/>
+  <g stroke="#b47d4c" stroke-width="2" opacity=".35" fill="none"><path d="M0 790 Q400 780 800 792 T1600 786"/><path d="M0 830 Q500 822 900 834 T1600 826"/></g>
+  <!-- notebook & pen -->
+  <g transform="translate(190 770) rotate(-6)"><rect width="170" height="110" rx="6" fill="#7b8fd9"/><rect x="10" y="0" width="150" height="104" rx="4" fill="#fdfaf5"/><g stroke="#c9d2ea" stroke-width="2"><line x1="24" y1="26" x2="146" y2="26"/><line x1="24" y1="44" x2="146" y2="44"/><line x1="24" y1="62" x2="120" y2="62"/></g></g>
+  <rect x="380" y="800" width="120" height="8" rx="4" fill="#2b3a55" transform="rotate(14 380 800)"/>
+  <!-- desk lamp -->
+  <g transform="translate(1180 600)"><ellipse cx="40" cy="152" rx="46" ry="9" fill="#000" opacity=".15"/><rect x="10" y="140" width="60" height="12" rx="6" fill="#4a5a78"/><path d="M40 140 L60 60 L120 40" stroke="#4a5a78" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M100 22 l60 22 l-24 34z" fill="#e9a94b"/><ellipse cx="150" cy="78" rx="40" ry="10" fill="#fff4dc" opacity=".6" filter="url(#blur2)"/></g>
+  <!-- mug -->
+  <g transform="translate(1390 760)"><path class="steam" d="M22 -6 q-8 -14 0 -26 q8 -12 0 -24" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/><rect width="52" height="62" rx="10" fill="#24807f"/><path d="M52 16 q22 0 22 18 q0 18 -22 18" stroke="#24807f" stroke-width="8" fill="none"/><rect x="0" y="0" width="52" height="10" rx="5" fill="#2f9c9b"/></g>
+  <!-- small succulent -->
+  <g transform="translate(1490 750)"><rect x="0" y="34" width="56" height="44" rx="8" fill="url(#pot)"/><g fill="#6aa294"><ellipse cx="28" cy="26" rx="10" ry="22"/><ellipse cx="14" cy="30" rx="8" ry="18" transform="rotate(-30 14 30)"/><ellipse cx="42" cy="30" rx="8" ry="18" transform="rotate(30 42 30)"/></g></g>
+  <rect width="1600" height="900" fill="url(#vig)"/>
+</svg>
+
+<!-- ================= DESKTOP ================= -->
+<div id="desktop">
+  <div class="icons">
+    <button class="dicon" id="iconProposal" type="button" aria-label="Open the AI Use Proposal window">
+      <svg viewBox="0 0 48 48"><path d="M10 4h20l10 10v30H10z" fill="#fff"/><path d="M30 4v10h10" fill="#dfe5f5"/><rect x="15" y="20" width="20" height="3" rx="1.5" fill="#7b8fd9"/><rect x="15" y="27" width="20" height="3" rx="1.5" fill="#c3cbe0"/><rect x="15" y="34" width="13" height="3" rx="1.5" fill="#c3cbe0"/></svg>
+      <span>AI Proposal</span><i class="badge" id="propBadge" hidden>1</i>
+    </button>
+    <button class="dicon" id="iconRadar" type="button" aria-label="Open the Risk Radar window">
+      <svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" fill="#e3f2f1"/><circle cx="24" cy="24" r="20" fill="none" stroke="#24807f" stroke-width="2.5"/><circle cx="24" cy="24" r="12" fill="none" stroke="#24807f" stroke-width="1.5" opacity=".5"/><path d="M24 24 L24 4 A20 20 0 0 1 42 16z" fill="#24807f" opacity=".45"/><circle cx="33" cy="15" r="3" fill="#e8681c"/><circle cx="16" cy="30" r="3" fill="#2e9e6a"/></svg>
+      <span>Risk Radar</span>
+    </button>
+  </div>
+
+  <section class="win" id="winProposal" role="region" aria-labelledby="propTitle" hidden>
+    <header class="tbar" data-win="proposal">
+      <svg class="tico" viewBox="0 0 48 48" aria-hidden="true"><path d="M10 4h20l10 10v30H10z" fill="#fff" stroke="#7b8fd9" stroke-width="2"/><rect x="15" y="22" width="18" height="3" fill="#7b8fd9"/><rect x="15" y="30" width="14" height="3" fill="#c3cbe0"/></svg>
+      <h2 id="propTitle">AI Use Proposal</h2>
+      <div class="tctl">
+        <button class="tb" type="button" data-min="proposal" aria-label="Minimise the proposal window"><svg viewBox="0 0 14 14"><line x1="2" y1="10" x2="12" y2="10"/></svg></button>
+        <button class="tb x" type="button" data-close="proposal" aria-label="Close the proposal window"><svg viewBox="0 0 14 14"><line x1="3" y1="3" x2="11" y2="11"/><line x1="11" y1="3" x2="3" y2="11"/></svg></button>
+      </div>
+    </header>
+    <div class="wbody" id="propBody"></div>
+  </section>
+
+  <section class="win" id="winRadar" role="region" aria-labelledby="radarTitle" hidden>
+    <header class="tbar" data-win="radar">
+      <svg class="tico" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19" fill="#e3f2f1" stroke="#24807f" stroke-width="3"/><path d="M24 24 L24 5 A19 19 0 0 1 41 16z" fill="#24807f" opacity=".5"/></svg>
+      <h2 id="radarTitle">Risk Radar</h2>
+      <div class="tctl">
+        <button class="tb" type="button" data-min="radar" aria-label="Minimise the Risk Radar window"><svg viewBox="0 0 14 14"><line x1="2" y1="10" x2="12" y2="10"/></svg></button>
+        <button class="tb x" type="button" data-close="radar" aria-label="Close the Risk Radar window"><svg viewBox="0 0 14 14"><line x1="3" y1="3" x2="11" y2="11"/><line x1="11" y1="3" x2="3" y2="11"/></svg></button>
+      </div>
+    </header>
+    <div class="wbody" id="radarBody" aria-live="polite"></div>
+  </section>
+
+  <section class="win" id="winDone" role="region" aria-labelledby="doneTitle" hidden>
+    <header class="tbar" data-win="done">
+      <svg class="tico" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19" fill="#2e9e6a"/><path d="M15 25l6 6 12-13" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/></svg>
+      <h2 id="doneTitle">Assessment Report</h2>
+    </header>
+    <div class="wbody" id="doneBody"></div>
+  </section>
+</div>
+
+<div id="fly" aria-hidden="true"><svg viewBox="0 0 48 58"><path d="M6 2h26l12 12v42H6z" fill="#fff"/><path d="M32 2v12h12" fill="#dfe5f5"/><rect x="12" y="22" width="24" height="4" rx="2" fill="#7b8fd9"/><rect x="12" y="31" width="24" height="4" rx="2" fill="#c3cbe0"/><rect x="12" y="40" width="16" height="4" rx="2" fill="#c3cbe0"/><circle cx="36" cy="48" r="6" fill="#24807f"/></svg></div>
+
+<div id="toast" role="status" aria-live="polite">
+  <div class="ti"><svg viewBox="0 0 24 24"><path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6"/></svg></div>
+  <div><b id="toastTitle">NEW AI PROPOSAL RECEIVED</b><span id="toastSub"></span></div>
+</div>
+
+<div id="splash">
+  <div class="card">
+    <div class="radar big"><div class="sweep"></div><i class="blip" style="left:62%;top:22%;background:var(--high)"></i><i class="blip" style="left:26%;top:60%;background:var(--low);animation-delay:1s"></i><i class="blip" style="left:66%;top:68%;background:var(--med);animation-delay:2s"></i></div>
+    <div class="eyebrow">Responsible AI · Interactive challenge</div>
+    <h1>The AI Risk Radar</h1>
+    <p>Proposals for new AI uses are arriving on your desk. Assess each one's risk level, then decide which safeguards it needs before it can be used.</p>
+    <button class="btn teal" id="startBtn" type="button">Start at my desk</button>
+    <small>Sound is on. You can change it at any time from the taskbar.</small>
+  </div>
+</div>
+
+<!-- ================= TASKBAR ================= -->
+<nav id="taskbar" aria-label="Taskbar">
+  <button class="tapp" id="taskProposal" type="button" aria-label="AI Use Proposal window">
+    <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 4h20l10 10v30H10z" fill="#fff" stroke="#7b8fd9" stroke-width="2.5"/><rect x="15" y="22" width="18" height="3" fill="#7b8fd9"/><rect x="15" y="30" width="14" height="3" fill="#c3cbe0"/></svg><span class="tlabel">Proposal</span>
+  </button>
+  <button class="tapp" id="taskRadar" type="button" aria-label="Risk Radar window">
+    <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19" fill="#e3f2f1" stroke="#24807f" stroke-width="3"/><path d="M24 24 L24 5 A19 19 0 0 1 41 16z" fill="#24807f" opacity=".5"/></svg><span class="tlabel">Risk Radar</span>
+  </button>
+  <div class="tsep" aria-hidden="true"></div>
+  <div class="current" id="current"><b>No proposal open</b></div>
+  <div class="prog" role="group" aria-label="Progress">
+    <div class="pips" id="pips"></div>
+    <div class="bar" aria-hidden="true"><i id="barFill"></i></div>
+    <span class="plabel" id="plabel">0/4</span>
+  </div>
+  <div class="tsep" aria-hidden="true"></div>
+  <button class="tbtn" id="fontBtn" type="button" aria-pressed="false" aria-label="Larger text" title="Larger text" style="font-weight:800;font-size:15px">A+</button>
+  <button class="tbtn" id="soundBtn" type="button" aria-pressed="true" aria-label="Sound on. Select to mute all sound">
+    <svg viewBox="0 0 24 24" id="soundIcon"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+  </button>
+  <button class="tbtn" id="audioBtn" type="button" aria-expanded="false" aria-controls="audioPanel" aria-label="Audio settings">
+    <svg viewBox="0 0 24 24"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="9" cy="7" r="2.5" fill="#fff"/><circle cx="15" cy="17" r="2.5" fill="#fff"/></svg>
+  </button>
+</nav>
+
+<div id="audioPanel" role="dialog" aria-labelledby="apTitle" hidden>
+  <h3 id="apTitle">Audio settings</h3>
+  <div class="arow"><label for="volMaster">Master volume</label><span></span><input type="range" id="volMaster" min="0" max="100" value="70"></div>
+  <div class="arow"><label for="ambOn">Office ambience</label><input type="checkbox" id="ambOn" checked><input type="range" id="volAmb" min="0" max="100" value="40" aria-label="Office ambience volume"></div>
+  <div class="arow"><label for="fxOn">Interaction sounds</label><input type="checkbox" id="fxOn" checked><input type="range" id="volFx" min="0" max="100" value="80" aria-label="Interaction sounds volume"></div>
+  <button class="btn ghost" id="apClose" type="button" style="width:100%">Done</button>
+</div>
+
+<div class="sr-only" id="sr" aria-live="assertive"></div>
+</div>
+
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+
+/* =====================================================================
+   CONTENT
+   ===================================================================== */
+const LV = {
+  low:          { name:'Low',          desc:'Routine uses with limited impact, e.g. drafting, brainstorming, translation.' },
+  medium:       { name:'Medium',       desc:'Needs documentation, human validation and bias checks, e.g. data analysis, logistics assistants.' },
+  high:         { name:'High',         desc:'Influences evaluations of people or official certification. Needs formal assessment, approval and oversight.' },
+  unacceptable: { name:'Unacceptable', desc:'Anything AI must never be used for. Prohibited at ITCILO.' }
+};
+/* Four cases, based on the ITCILO (2025) risk table. */
+const SCENARIOS = [
+  { id:'l-a', level:'low', from:'Learning Design team', title:'Brainstorming workshop icebreakers',
+    summary:'Use an AI chatbot to brainstorm icebreakers and session ideas for a course.',
+    facts:['No confidential data is entered.','The facilitator checks every idea.'],
+    hint:'Is anyone being evaluated? Is sensitive data involved?',
+    why:'Idea generation and brainstorming are low risk. A human review for quality and accuracy is enough.' },
+  { id:'m-a', level:'medium', from:'Training Operations', title:'AI assistant for logistical questions',
+    summary:'An AI assistant answers participants’ questions about venues, schedules and travel.',
+    facts:['Participants rely on the answers directly.','It makes no decisions about individuals.'],
+    hint:'People rely on it, but it does not evaluate anyone.',
+    why:'AI assistants answering logistical questions are medium risk. They need clear documentation, human validation and bias checks.' },
+  { id:'h-a', level:'high', from:'Human Resources', title:'AI triaging job applications',
+    summary:'An AI tool sorts and ranks job applications to build an interview shortlist.',
+    facts:['The ranking decides who moves forward.','It influences evaluations of individuals.'],
+    hint:'Does the AI influence how individuals are evaluated?',
+    why:'Any AI that influences evaluations of individuals, such as triaging applications, is high risk.' },
+  { id:'h-b', level:'high', from:'Certification Office', title:'AI marking certification assessments',
+    summary:'AI helps mark assignments that count towards an official certificate.',
+    facts:['Marks decide whether participants are certified.','Results go on official records.'],
+    hint:'Is this an official learning assessment or certification?',
+    why:'Tools used in official learning assessment or certification are high risk.' }
+];
+const LEVEL_ORDER = ['low','medium','high','unacceptable'];
+
+/* Safeguard cards. "level" = the risk level whose required set they belong to. */
+const SG = [
+  { id:'l1', level:'low',    label:'Human review for quality and accuracy' },
+  { id:'m1', level:'medium', label:'Clear documentation' },
+  { id:'m2', level:'medium', label:'Human validation' },
+  { id:'m3', level:'medium', label:'Bias checks' },
+  { id:'h1', level:'high',   label:'AI Impact Assessment' },
+  { id:'h2', level:'high',   label:'Formal approval' },
+  { id:'h3', level:'high',   label:'Assigned risk ownership' },
+  { id:'h4', level:'high',   label:'Transparency to participants and staff' },
+  { id:'h5', level:'high',   label:'Mandatory human oversight' },
+  { id:'d1', level:'none',   label:"Rely on the vendor's assurances instead of internal checks" },
+  { id:'d2', level:'none',   label:'Launch now and review only if problems arise' },
+  { id:'d3', level:'none',   label:'Use the AI outputs directly without anyone checking them' }
+];
+const SGX = Object.fromEntries(SG.map(s => [s.id, s]));
+const REQUIRED = { low:['l1'], medium:['m1','m2','m3'], high:['h1','h2','h3','h4','h5'], unacceptable:[] };
+/* Cards offered per level: the required set plus insufficient / unnecessary options */
+const POOL = {
+  low:          ['l1','m1','m3','h1','d2'],
+  medium:       ['m1','m2','m3','l1','h1','h4','d3'],
+  high:         ['h1','h2','h3','h4','h5','l1','d1','d2'],
+  unacceptable: ['l1','m1','m2','h1','h5','d1']
+};
+
+const TOTAL = SCENARIOS.length;
+const REQ_TOTAL = SCENARIOS.reduce((n, s) => n + REQUIRED[s.level].length, 0);
+const UNACC_TOTAL = SCENARIOS.filter(s => s.level === 'unacceptable').length;
+
+/* =====================================================================
+   AUDIO (Web Audio API, generated — no files, no external services)
+   ===================================================================== */
+const A = { ctx:null, on:true, ambOn:true, fxOn:true, vol:.7, ambVol:.4, fxVol:.8, last:{}, voices:0 };
+function ensureAudio(){
+  const C = window.AudioContext || window.webkitAudioContext;
+  if (!C) return;
+  if (!A.ctx){
+    A.ctx = new C();
+    A.master = A.ctx.createGain(); A.master.connect(A.ctx.destination);
+    A.comp = A.ctx.createDynamicsCompressor(); A.comp.connect(A.master);
+    A.amb = A.ctx.createGain(); A.amb.connect(A.master);
+    A.fx = A.ctx.createGain(); A.fx.connect(A.comp);
+    applyVolumes(); startAmbience();
+  }
+  if (A.ctx.state === 'suspended') A.ctx.resume();
+}
+function applyVolumes(){
+  if (!A.ctx) return;
+  const t = A.ctx.currentTime;
+  A.master.gain.setTargetAtTime(A.on ? A.vol : 0, t, .05);
+  A.amb.gain.setTargetAtTime(A.ambOn ? A.ambVol * .55 : 0, t, .3);
+  A.fx.gain.setTargetAtTime(A.fxOn ? A.fxVol : 0, t, .05);
+}
+function startAmbience(){
+  const c = A.ctx, len = c.sampleRate * 6, buf = c.createBuffer(2, len, c.sampleRate);
+  for (let ch = 0; ch < 2; ch++){ const d = buf.getChannelData(ch); let last = 0;
+    for (let i = 0; i < len; i++){ const w = Math.random()*2-1; last = (last + .02*w)/1.02; d[i] = last*3.2; }
+    for (let i = 0; i < 2000; i++){ const k = i/2000; d[i] *= k; d[len-1-i] *= k; } }
+  const src = c.createBufferSource(); src.buffer = buf; src.loop = true;
+  const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420;
+  src.connect(lp); lp.connect(A.amb); src.start();
+  // gentle air-conditioning hum
+  const hum = c.createOscillator(), hg = c.createGain(); hum.frequency.value = 98; hg.gain.value = .015;
+  hum.connect(hg); hg.connect(A.amb); hum.start();
+  // distant keyboard taps & paper rustles, occasionally
+  (function tick(){
+    if (A.ambOn && A.on){
+      const n = 2 + Math.floor(Math.random()*5);
+      for (let i = 0; i < n; i++) noise(.03, { g:.05, f:2600 + Math.random()*1200, q:3, at:i*(.09+Math.random()*.08), dest:A.amb });
+    }
+    setTimeout(tick, 3500 + Math.random()*6000);
+  })();
+}
+function env(g, at, d, peak){
+  const t = A.ctx.currentTime + at;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(peak, t + .012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  return t;
+}
+function tone(f, d, o = {}){
+  const c = A.ctx, osc = c.createOscillator(), g = c.createGain();
+  osc.type = o.type || 'sine';
+  const t = env(g, o.at || 0, d, o.g || .15);
+  osc.frequency.setValueAtTime(f, t);
+  if (o.to) osc.frequency.exponentialRampToValueAtTime(o.to, t + d);
+  let node = osc;
+  if (o.lp){ const f2 = c.createBiquadFilter(); f2.type = 'lowpass'; f2.frequency.value = o.lp; osc.connect(f2); node = f2; }
+  node.connect(g); g.connect(o.dest || A.fx);
+  osc.start(t); osc.stop(t + d + .05);
+}
+let noiseBuf = null;
+function noise(d, o = {}){
+  const c = A.ctx;
+  if (!noiseBuf){ noiseBuf = c.createBuffer(1, c.sampleRate, c.sampleRate); const x = noiseBuf.getChannelData(0); for (let i = 0; i < x.length; i++) x[i] = Math.random()*2-1; }
+  const s = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain();
+  s.buffer = noiseBuf; bp.type = 'bandpass'; bp.Q.value = o.q || 1;
+  const t = env(g, o.at || 0, d, o.g || .1);
+  bp.frequency.setValueAtTime(o.f || 1500, t);
+  if (o.to) bp.frequency.exponentialRampToValueAtTime(o.to, t + d);
+  s.connect(bp); bp.connect(g); g.connect(o.dest || A.fx);
+  s.start(t); s.stop(t + d + .05);
+}
+const SFX = {
+  click:    () => tone(1900, .04, { type:'triangle', g:.05 }),
+  notify:   () => { tone(880, .4, { g:.12 }); tone(1318.5, .55, { g:.1, at:.13 }); },
+  land:     () => { tone(160, .2, { g:.32, to:58 }); noise(.14, { g:.12, f:2400, q:.7, at:.01 }); tone(160, .12, { g:.1, to:80, at:.2 }); },
+  open:     () => { noise(.28, { g:.06, f:500, to:2600, q:1.3 }); tone(520, .2, { g:.05, at:.06, to:790 }); },
+  close:    () => { noise(.22, { g:.06, f:2400, to:450, q:1.3 }); tone(720, .16, { g:.045, to:420 }); },
+  minimise: () => { tone(640, .18, { type:'triangle', g:.07, to:280 }); noise(.15, { g:.04, f:1800, to:500 }); },
+  scan:     () => { tone(380, 1.0, { g:.045, to:1300 }); tone(760, 1.0, { g:.02, to:2600, at:.04 }); noise(1, { g:.02, f:900, to:4000, q:6 }); },
+  select:   () => tone(660, .14, { type:'triangle', g:.09 }),
+  toggle:   () => tone(980, .08, { type:'triangle', g:.06 }),
+  confirm:  () => { tone(523.25, .14, { g:.09 }); tone(783.99, .24, { g:.09, at:.09 }); },
+  correct:  () => [523.25,659.25,783.99].forEach((f,i) => tone(f, .4, { g:.1, at:i*.09 })),
+  incorrect:() => { tone(392, .28, { type:'triangle', g:.09 }); tone(311.1, .45, { type:'triangle', g:.08, at:.2 }); },
+  warning:  () => [0,.32].forEach(a => { tone(233, .24, { type:'sawtooth', g:.05, lp:800, at:a }); tone(220, .24, { g:.1, at:a }); }),
+  complete: () => [523.25,659.25,783.99,1046.5,1318.5].forEach((f,i) => tone(f, .7, { g:.08, at:i*.12 }))
+};
+const MIN_GAP = { click:70, select:90, toggle:70, default:220 };
+function sfx(name){
+  if (!A.ctx || !A.on || !A.fxOn) return;
+  const now = performance.now(), gap = MIN_GAP[name] || MIN_GAP.default;
+  if (A.last[name] && now - A.last[name] < gap) return;   // no rapid repeats
+  if (A.voices > 4) return;                                // no pile-ups
+  A.last[name] = now; A.voices++; setTimeout(() => A.voices--, 400);
+  try { SFX[name](); } catch(e){}
+}
+
+/* =====================================================================
+   WINDOW MANAGER
+   ===================================================================== */
+const W = { proposal:$('#winProposal'), radar:$('#winRadar'), done:$('#winDone') };
+let z = 10, activeWin = null;
+function isOpen(n){ return !W[n].hidden; }
+function openWin(n, { sound = true, focus = true } = {}){
+  const w = W[n];
+  if (w.hidden){
+    w.hidden = false; w.classList.remove('minimising','closing','opening'); void w.offsetWidth; w.classList.add('opening');
+    if (sound) sfx('open');
+  }
+  if (focus) focusWin(n); else updateTaskbar();
+}
+function focusWin(n){
+  W[n].style.zIndex = ++z; activeWin = n;
+  for (const k in W) W[k].classList.toggle('active', k === n);
+  updateTaskbar();
+}
+function hideWin(n, cls, sound){
+  const w = W[n]; if (w.hidden) return;
+  sfx(sound); w.classList.remove('opening'); w.classList.add(cls);
+  setTimeout(() => { w.hidden = true; w.classList.remove(cls); if (activeWin === n) focusTopmost(); updateTaskbar(); }, 250);
+}
+function focusTopmost(){
+  let best = null, bz = -1;
+  for (const k in W) if (!W[k].hidden && +W[k].style.zIndex > bz){ bz = +W[k].style.zIndex; best = k; }
+  activeWin = null; if (best) focusWin(best);
+}
+function taskToggle(n){
+  if (!isOpen(n)) openWin(n);
+  else if (activeWin === n) hideWin(n, 'minimising', 'minimise');
+  else focusWin(n);
+}
+document.querySelectorAll('[data-min]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); hideWin(b.dataset.min, 'minimising', 'minimise'); }));
+document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); hideWin(b.dataset.close, 'closing', 'close'); }));
+for (const k in W) W[k].addEventListener('pointerdown', () => { if (activeWin !== k) focusWin(k); });
+$('#iconProposal').addEventListener('click', () => { if (G.started) openWin('proposal'); });
+$('#iconRadar').addEventListener('click', () => { if (G.started) openWin('radar'); });
+$('#taskProposal').addEventListener('click', () => { if (G.started) taskToggle('proposal'); });
+$('#taskRadar').addEventListener('click', () => { if (G.started) taskToggle('radar'); });
+
+/* =====================================================================
+   GAME STATE
+   ===================================================================== */
+const G = { started:false, phase:'intro', order:[], idx:0, choice:null, sel:new Set(), options:[], results:[] };
+const cur = () => G.order[G.idx];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random()*(i+1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const say = t => { const sr = $('#sr'); sr.textContent = ''; setTimeout(() => sr.textContent = t, 50); };
+
+function radarMini(){
+  return `<div class="radar" aria-hidden="true"><div class="sweep"></div><i class="blip" style="left:60%;top:24%;background:var(--high)"></i><i class="blip" style="left:28%;top:58%;background:var(--low);animation-delay:1.1s"></i></div>`;
+}
+function swap(el, html){ el.innerHTML = html; el.classList.remove('swap'); void el.offsetWidth; el.classList.add('swap'); el.scrollTop = 0; }
+function setRadar(html){ swap($('#radarBody'), html); }
+const ICON = {
+  arrow:'<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+  check:'<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>',
+  stop:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/></svg>',
+  radar:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 12l6-6"/></svg>'
+};
+
+/* ---------- Toast + document landing ---------- */
+let toastTimer;
+function notify(title, sub){
+  $('#toastTitle').textContent = title; $('#toastSub').textContent = sub;
+  const t = $('#toast'); t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
+  sfx('notify'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 3400);
+}
+function landDoc(done){
+  const fly = $('#fly'), stage = $('#stage').getBoundingClientRect();
+  const icon = $('#iconProposal');
+  let tx, ty;
+  if (icon.offsetParent){ const r = icon.getBoundingClientRect(); tx = r.left - stage.left + r.width/2 - 29; ty = r.top - stage.top + 4; }
+  else { tx = stage.width/2 - 29; ty = stage.height/2 - 60; }
+  fly.style.left = tx + 'px'; fly.style.top = ty + 'px'; fly.style.display = 'block';
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const anim = fly.animate([
+    { transform:'translate(120px,-420px) rotate(-25deg) scale(.8)', opacity:0 },
+    { transform:'translate(0,0) rotate(4deg) scale(1)', opacity:1, offset:.55, easing:'ease-out' },
+    { transform:'translate(0,-26px) rotate(-3deg) scale(1)', offset:.72, easing:'ease-in' },
+    { transform:'translate(0,0) rotate(1deg) scale(1)', offset:.86, easing:'ease-out' },
+    { transform:'translate(0,-6px) rotate(0) scale(1)', offset:.93 },
+    { transform:'translate(0,0) rotate(0) scale(1)', opacity:1 }
+  ], { duration: reduce ? 10 : 1100, easing:'ease-in' });
+  setTimeout(() => sfx('land'), reduce ? 0 : 600);
+  anim.onfinish = () => {
+    fly.animate([{ opacity:1, transform:'scale(1)' }, { opacity:0, transform:'scale(1.4)' }], { duration:260 }).onfinish = () => { fly.style.display = 'none'; };
+    icon.classList.remove('bump'); void icon.offsetWidth; icon.classList.add('bump');
+    $('#propBadge').hidden = false;
+    setTimeout(done, 280);
+  };
+}
+
+/* ---------- Intro ---------- */
+function begin(){
+  ensureAudio(); G.started = true;
+  const sp = $('#splash'); sp.style.transition = 'opacity .4s'; sp.style.opacity = 0; setTimeout(() => sp.remove(), 400);
+  renderPips();
+  setTimeout(() => notify('NEW AI PROPOSAL RECEIVED', 'An AI use request needs your review'), 500);
+  setTimeout(() => landDoc(() => {
+    renderProposalIntro(); openWin('proposal');
+    setTimeout(() => $('#reviewBtn') && $('#reviewBtn').focus(), 450);
+  }), 1300);
+}
+function renderProposalIntro(){
+  $('#propBadge').hidden = true;
+  swap($('#propBody'), `
+    <div class="eyebrow">Incoming request</div>
+    <h3 class="ptitle">AI USE PROPOSAL</h3>
+    <p class="quote">“Your team has received a request to introduce an AI application. Before it can be used, you need to assess its risk level and determine the safeguards required.”</p>
+    <p class="lead">You will review ${TOTAL} proposals, one at a time. For each, classify the risk level, then identify the safeguards required.</p>
+    <div class="row"><button class="btn teal" id="reviewBtn" type="button">${ICON.arrow}Review Proposal</button></div>`);
+  $('#reviewBtn').addEventListener('click', showLevels);
+  setCurrent('<b>Briefing</b> · AI Use Proposal');
+}
+
+/* ---------- Risk levels introduction ---------- */
+function showLevels(){
+  G.phase = 'levels';
+  setRadar(`
+    <div class="radar big" aria-hidden="true"><div class="sweep"></div>
+      <i class="blip" style="left:60%;top:20%;background:var(--unacc)"></i><i class="blip" style="left:22%;top:34%;background:var(--high);animation-delay:.8s"></i>
+      <i class="blip" style="left:68%;top:62%;background:var(--med);animation-delay:1.6s"></i><i class="blip" style="left:32%;top:70%;background:var(--low);animation-delay:2.4s"></i></div>
+    <h3 style="text-align:center;font-size:18px;margin-bottom:4px">The four risk levels</h3>
+    <p style="text-align:center;font-size:13.5px;color:var(--slate2);margin-bottom:12px">Every AI use is placed on one of these levels. The level determines what must happen before it can be used.</p>
+    <div class="levels">${LEVEL_ORDER.map((k,i) => `
+      <div class="lvl c-${k}" style="animation-delay:${.3 + i*.7}s"><span class="dot"></span><div><h4>${LV[k].name.toUpperCase()}</h4><p>${LV[k].desc}</p></div></div>`).join('')}
+    </div>
+    <div class="row" style="justify-content:center"><button class="btn teal" id="beginBtn" type="button">${ICON.radar}Begin assessments</button></div>`);
+  openWin('radar');
+  LEVEL_ORDER.forEach((_, i) => setTimeout(() => { if (G.phase === 'levels') sfx('scan'); }, 300 + i*700));
+  $('#beginBtn').addEventListener('click', startGame);
+  setCurrent('<b>Briefing</b> · Risk levels');
+}
+
+/* ---------- Game loop ---------- */
+function startGame(){
+  G.order = shuffle(SCENARIOS); G.idx = 0; G.results = []; renderPips(); nextProposal();
+}
+function nextProposal(){
+  const s = cur();
+  G.phase = 'classify'; G.choice = null;
+  renderPips();
+  setCurrent(`<b>Proposal ${G.idx+1}/${TOTAL}</b> · ${esc(s.title)}`);
+  renderRadarWaiting();
+  notify('NEW AI PROPOSAL RECEIVED', `Proposal ${G.idx+1} of ${TOTAL} · ${s.from}`);
+  setTimeout(() => landDoc(() => {
+    renderProposal(s, true); openWin('radar', { sound:false, focus:false }); openWin('proposal');
+    sfx('scan'); say(`New proposal: ${s.title}`);
+    setTimeout(() => { renderClassify(); }, 900);
+  }), 700);
+}
+function renderProposal(s, scan){
+  $('#propBadge').hidden = true;
+  const body = $('#propBody');
+  swap(body, `
+    <div class="eyebrow">AI Use Proposal ${G.idx+1} of ${TOTAL}</div>
+    <h3 class="ptitle">${esc(s.title)}</h3>
+    <div class="meta"><span>From: <b>${esc(s.from)}</b></span><span>Ref: <b>RAI-${String(G.idx+1).padStart(3,'0')}</b></span><span>Status: <b id="pStatus">Awaiting assessment</b></span></div>
+    <p class="lead">${esc(s.summary)}</p>
+    <ul class="facts">${s.facts.map(f => `<li>${esc(f)}</li>`).join('')}</ul>
+    <div id="pStamp"></div>
+    <div class="row"><button class="btn ghost" id="toRadar" type="button">${ICON.radar}Assess on Risk Radar</button></div>`);
+  $('#toRadar').addEventListener('click', () => openWin('radar'));
+  if (scan){ body.classList.remove('scanning'); void body.offsetWidth; body.classList.add('scanning'); setTimeout(() => body.classList.remove('scanning'), 2700); }
+}
+function setProposalStatus(text, level){
+  const st = $('#pStatus'); if (st) st.textContent = text;
+  const sp = $('#pStamp');
+  if (sp && level) sp.innerHTML = `<span class="stamp c-${level}" style="color:var(--ct)">${level === 'unacceptable' ? 'REJECTED — PROHIBITED USE' : 'Classified: ' + LV[level].name.toUpperCase() + ' RISK'}</span>`;
+}
+function renderRadarWaiting(){
+  setRadar(`<div class="rhead">${radarMini()}<div><h3>Scanning incoming proposal…</h3><p>Read the proposal, then classify it here.</p></div></div>`);
+}
+
+/* ---------- Challenge 1: classify ---------- */
+function renderClassify(){
+  const s = cur();
+  setRadar(`
+    <div class="rhead">${radarMini()}<div><h3>Challenge 1 · Classify the proposal</h3><p>Proposal ${G.idx+1} of ${TOTAL}: ${esc(s.title)}</p></div></div>
+    <p class="q" id="cq">Which risk level does this AI use belong to?</p>
+    <div class="cards" role="radiogroup" aria-labelledby="cq">
+      ${LEVEL_ORDER.map(k => `<button type="button" class="lvcard c-${k}" role="radio" aria-checked="false" data-lv="${k}"><h4>${LV[k].name.toUpperCase()}</h4><p>${LV[k].desc}</p></button>`).join('')}
+    </div>
+    <div class="row"><button class="btn" id="confirmBtn" type="button" disabled>${ICON.check}Confirm Classification</button><button class="btn ghost" id="hintBtn" type="button">Hint</button></div>`);
+  $("#hintBtn").addEventListener("click", () => showHint(cur().hint));
+  const cards = [...document.querySelectorAll('.lvcard')];
+  cards.forEach((c, i) => {
+    c.tabIndex = i === 0 ? 0 : -1;
+    c.addEventListener('click', () => pickLevel(c.dataset.lv));
+    c.addEventListener('keydown', e => {
+      const d = { ArrowRight:1, ArrowDown:1, ArrowLeft:-1, ArrowUp:-1 }[e.key];
+      if (d){ e.preventDefault(); const n = cards[(i + d + 4) % 4]; n.focus(); pickLevel(n.dataset.lv); }
+    });
+  });
+  $('#confirmBtn').addEventListener('click', confirmClass);
+}
+const SGHINT = { low:"Low risk needs one safeguard.", medium:"Medium risk needs three: documentation, validation and fairness.", high:"High risk needs five: assessment, approval, ownership, transparency and oversight." };
+function showHint(t){
+  const old = document.querySelector(".hint"); if (old) old.remove();
+  $("#hintBtn").closest(".row").insertAdjacentHTML("afterend", `<p class="hint" role="status"><b>Hint:</b> ${esc(t)}</p>`); sfx("select");
+}
+function pickLevel(k){
+  G.choice = k; sfx('select');
+  document.querySelectorAll('.lvcard').forEach(c => { const on = c.dataset.lv === k; c.setAttribute('aria-checked', on); c.tabIndex = on ? 0 : -1; });
+  $('#confirmBtn').disabled = false;
+}
+function confirmClass(){
+  if (!G.choice) return;
+  const s = cur(), ok = G.choice === s.level;
+  G.results[G.idx] = { level:s.level, chosen:G.choice, classOk:ok, complete:false };
+  G.phase = 'classFeedback';
+  sfx('confirm'); setTimeout(() => sfx(ok ? 'correct' : 'incorrect'), 260);
+  document.querySelectorAll('.lvcard').forEach(c => {
+    c.disabled = true; const k = c.dataset.lv;
+    if (k === s.level){ c.classList.add('correct'); c.insertAdjacentHTML('beforeend', '<span class="tag">Correct level</span>'); }
+    else if (k === G.choice){ c.classList.add('wrong'); c.insertAdjacentHTML('beforeend', '<span class="tag">Your choice</span>'); }
+    else c.classList.add('dim');
+  });
+  const L = LV[s.level];
+  const head = ok ? `Correct — this is ${L.name.toUpperCase()} risk.` : `Not quite. The correct classification is ${L.name.toUpperCase()} risk.`;
+  const extra = ok ? '' : `<p>You chose <b>${LV[G.choice].name}</b>. ${compare(G.choice, s.level)}</p>`;
+  $('#confirmBtn').closest('.row').outerHTML = `
+    <div class="fb c-${s.level}" role="status">
+      <h4><span class="ic" style="background:${ok ? 'var(--low)' : '#5d6880'}">${ok ? '✓' : '!'}</span>${head}</h4>
+      ${extra}<p>${esc(s.why)}</p>
+    </div>
+    <div class="row"><button class="btn teal" id="toSg" type="button">${ICON.arrow}Continue to safeguards</button></div>`;
+  say(head);
+  setProposalStatus('Classified', s.level === 'unacceptable' ? null : s.level);
+  renderPips();
+  $('#toSg').focus();
+  $('#toSg').addEventListener('click', showSafeguards);
+}
+function compare(chosen, correct){
+  const a = LEVEL_ORDER.indexOf(chosen), b = LEVEL_ORDER.indexOf(correct);
+  if (correct === 'unacceptable') return 'This use is on the prohibited list, so it cannot be managed with safeguards at any level. It must not proceed.';
+  if (chosen === 'unacceptable') return 'This use is not prohibited. It can go ahead, provided the right safeguards are in place.';
+  return a < b ? 'That underestimates the potential impact on people, so important safeguards would be missed.'
+               : 'That overestimates the impact. Over-classifying adds unnecessary burden and can slow down valuable, low-impact work.';
+}
+
+/* ---------- Challenge 2: safeguards ---------- */
+function showSafeguards(){
+  const s = cur();
+  G.phase = 'safeguards'; G.sel = new Set(); G.options = shuffle(POOL[s.level]);
+  sfx('scan');
+  setRadar(`
+    <div class="sghead">
+      <h3>CLASSIFICATION COMPLETE. BUT WHAT HAPPENS NEXT?</h3>
+      <p>“Choosing the correct risk level is only half the challenge. You must also identify the safeguards required before the AI can be used.”</p>
+    </div>
+    <p class="q" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">Risk level: <span class="lvpill c-${s.level}"><span class="dot" style="width:9px;height:9px;margin:0;box-shadow:none"></span>${LV[s.level].name.toUpperCase()}</span></p>
+    <p style="font-size:13.5px;line-height:1.5">Select every safeguard this proposal requires before it can be used. If the use must not proceed, reject the proposal instead.</p>
+    <div class="sggrid" role="group" aria-label="Safeguard options">
+      ${G.options.map((id, i) => `<button type="button" class="sg" aria-pressed="false" data-sg="${id}" style="animation-delay:${i*.07}s"><span class="box" aria-hidden="true">✓</span><span>${esc(SGX[id].label)}</span></button>`).join('')}
+    </div>
+    <div class="row">
+      <button class="btn" id="sgSubmit" type="button" disabled>${ICON.check}Submit safeguards</button>
+      <button class="btn reject" id="rejectBtn" type="button">${ICON.stop}Reject Proposal</button>
+      <button class="btn ghost" id="hintBtn" type="button">Hint</button><span class="selcount" id="selCount">0 selected</span>
+    </div>`);
+  document.querySelectorAll('.sg').forEach(b => b.addEventListener('click', () => {
+    const id = b.dataset.sg; G.sel.has(id) ? G.sel.delete(id) : G.sel.add(id);
+    b.setAttribute('aria-pressed', G.sel.has(id)); sfx('toggle');
+    $('#selCount').textContent = `${G.sel.size} selected`;
+    $('#sgSubmit').disabled = G.sel.size === 0;
+  }));
+  $('#sgSubmit').addEventListener('click', () => submitSafeguards(false));
+  $('#rejectBtn').addEventListener('click', () => submitSafeguards(true));
+  $("#hintBtn").addEventListener("click", () => showHint(SGHINT[s.level]));
+  setTimeout(() => { const f = document.querySelector('.sg'); f && f.focus(); }, 100);
+}
+function submitSafeguards(rejected){
+  const s = cur(), r = G.results[G.idx], req = REQUIRED[s.level];
+  const sel = rejected ? [] : [...G.sel];
+  r.sel = sel; r.rejected = rejected; r.firstReject = rejected && s.level === 'unacceptable';
+  r.reqHit = rejected ? 0 : req.filter(id => G.sel.has(id)).length;
+  r.sgOk = s.level === 'unacceptable' ? rejected : (!rejected && r.reqHit === req.length && sel.length === req.length);
+  G.phase = 'sgFeedback';
+
+  // mark cards
+  document.querySelectorAll('.sg').forEach(b => {
+    b.disabled = true; const id = b.dataset.sg, picked = sel.includes(id), need = req.includes(id);
+    let cls = 'neutral', why = '';
+    if (s.level === 'unacceptable'){ cls = picked ? 'extra' : 'neutral'; why = picked ? 'Cannot make a prohibited use acceptable' : ''; }
+    else if (picked && need){ cls = 'ok'; why = '✓ Required'; }
+    else if (!picked && need){ cls = 'missed'; why = 'Missed — required at this level'; }
+    else if (picked){ cls = 'extra'; why = cardReason(id, s.level); }
+    b.classList.add(cls);
+    if (why) b.querySelector('span:last-child').insertAdjacentHTML('beforeend', `<span class="why">${why}</span>`);
+  });
+
+  let ic, head, body, col;
+  if (s.level === 'unacceptable'){
+    if (rejected){ sfx('warning'); ic = '✕'; col = 'var(--unacc)'; head = 'Correct — proposal rejected.';
+      body = 'This is a prohibited use. No combination of safeguards can make it acceptable, so the right decision is to stop it before it starts.'; }
+    else { sfx('incorrect'); ic = '!'; col = '#5d6880'; head = 'Safeguards cannot fix a prohibited use.';
+      body = 'This use is prohibited. Adding documentation, approval or oversight does not make it acceptable. It must not proceed — you now need to reject it.'; }
+  } else if (rejected){
+    sfx('incorrect'); ic = '!'; col = '#5d6880'; head = 'This proposal should not be rejected.';
+    body = `This is a ${LV[s.level].name.toLowerCase()}-risk use, not a prohibited one. It can proceed once these safeguards are in place: <b>${req.map(id => esc(SGX[id].label)).join(', ')}</b>.`;
+  } else if (r.sgOk){
+    sfx('correct'); ic = '✓'; col = 'var(--low)'; head = 'Correct — the right safeguards are in place.';
+    body = sgExplain(s.level);
+  } else {
+    sfx('incorrect'); ic = '!'; col = '#5d6880';
+    const missed = req.length - r.reqHit, extra = sel.filter(id => !req.includes(id)).length;
+    head = `You identified ${r.reqHit} of ${req.length} required safeguard${req.length > 1 ? 's' : ''}.`;
+    body = [missed ? `${missed} required safeguard${missed > 1 ? 's were' : ' was'} missed (shown with a dashed border).` : '',
+            extra ? `${extra} selection${extra > 1 ? 's were' : ' was'} not appropriate for this level.` : '', sgExplain(s.level)].filter(Boolean).join(' ');
+  }
+  const mustReject = s.level === 'unacceptable' && !rejected;
+  $('#sgSubmit').closest('.row').outerHTML = `
+    ${s.level === 'unacceptable' && rejected ? '<div style="text-align:center;margin:12px 0 2px"><span class="rejected-stamp">REJECTED</span></div>' : ''}
+    <div class="fb c-${s.level}" role="status"><h4><span class="ic" style="background:${col}">${ic}</span>${head}</h4><p>${body}</p></div>
+    <div class="row">${mustReject
+      ? `<button class="btn reject" id="forceReject" type="button">${ICON.stop}Reject Proposal</button>`
+      : `<button class="btn teal" id="nextBtn" type="button">${ICON.arrow}${G.idx + 1 < TOTAL ? 'Next proposal' : 'See my results'}</button>`}</div>`;
+  say(head);
+  if (mustReject){
+    $('#forceReject').focus();
+    $('#forceReject').addEventListener('click', () => {
+      r.rejected = true; sfx('warning');
+      const row = $('#forceReject').closest('.row');
+      row.outerHTML = `<div style="text-align:center;margin:12px 0 2px"><span class="rejected-stamp">REJECTED</span></div>
+        <div class="row"><button class="btn teal" id="nextBtn" type="button">${ICON.arrow}${G.idx + 1 < TOTAL ? 'Next proposal' : 'See my results'}</button></div>`;
+      finishItem(); $('#nextBtn').focus(); $('#nextBtn').addEventListener('click', advance);
+    });
+  } else {
+    finishItem(); $('#nextBtn').focus(); $('#nextBtn').addEventListener('click', advance);
+  }
+}
+function finishItem(){
+  const s = cur(), r = G.results[G.idx];
+  r.complete = true;
+  if (s.level === 'unacceptable'){ setProposalStatus('Rejected — must not proceed', 'unacceptable'); }
+  else setProposalStatus(r.rejected ? 'Assessed (rejected in error)' : 'Assessed — safeguards set', s.level);
+  renderPips();
+}
+function cardReason(id, level){
+  const c = SGX[id];
+  if (c.level === 'none') return 'Never an appropriate safeguard';
+  return LEVEL_ORDER.indexOf(c.level) > LEVEL_ORDER.indexOf(level) ? 'More than this risk level requires' : 'Not one of the safeguards for this level';
+}
+function sgExplain(level){
+  return {
+    low:'Low-risk uses need human review for quality and accuracy. Heavier controls would add burden without reducing real risk.',
+    medium:'Medium-risk uses need clear documentation, human validation and bias checks, so that outputs can be traced, checked and found fair.',
+    high:'High-risk uses need an AI Impact Assessment, formal approval, an assigned risk owner, transparency to participants and staff, and mandatory human oversight.'
+  }[level] || '';
+}
+function advance(){
+  sfx('close');
+  if (G.idx + 1 >= TOTAL) return finish();
+  G.idx++; nextProposal();
+}
+
+/* ---------- Completion ---------- */
+function finish(){
+  G.phase = 'done'; renderPips();
+  const classOk = G.results.filter(r => r.classOk).length;
+  const sgHit = G.results.reduce((n, r) => n + (r.reqHit || 0), 0);
+  const sgFull = G.results.filter(r => r.level !== 'unacceptable' && r.sgOk).length;
+  const rej = G.results.filter(r => r.firstReject).length;
+  ['proposal','radar'].forEach(n => { if (isOpen(n)) hideWin(n, 'minimising', 'minimise'); });
+  setCurrent('<b>Assessment complete</b>');
+  $('#doneBody').innerHTML = `
+    <div class="done">
+      <div class="radar big" aria-hidden="true"><div class="sweep"></div><i class="blip" style="left:45%;top:45%;background:var(--low)"></i></div>
+      <div class="eyebrow">Responsible AI</div>
+      <h2>RISK ASSESSMENT COMPLETE</h2>
+      <p class="lead">“You have reviewed the proposed AI applications, classified their risk levels and identified the safeguards required.”</p>
+      <div class="stats">
+        <div class="stat c-low" style="animation-delay:.3s"><b>${classOk}/${TOTAL}</b><span>proposals correctly classified</span></div>
+        <div class="stat c-high" style="animation-delay:.6s"><b>${sgHit}/${REQ_TOTAL}</b><span>required safeguards correctly identified<br>(${sgFull} of ${TOTAL - UNACC_TOTAL} proposals fully correct)</span></div>
+        ${UNACC_TOTAL ? `<div class="stat c-unacceptable" style="animation-delay:.9s"><b>${rej}/${UNACC_TOTAL}</b><span>prohibited applications correctly rejected</span></div>` : ""}
+      </div>
+      <p class="closing-q">“Responsible AI use starts before the tool is switched on. Assess the purpose, understand the risks and apply the safeguards before proceeding.”</p>
+      <div class="row" style="justify-content:center"><button class="btn teal" id="againBtn" type="button">Play Again</button></div>
+    </div>`;
+  setTimeout(() => { openWin('done', { sound:false }); sfx('complete'); say('Risk assessment complete.'); $('#againBtn').focus(); }, 400);
+  $('#againBtn').addEventListener('click', () => {
+    hideWin('done', 'closing', 'close');
+    setTimeout(() => { openWin('radar', { sound:false, focus:false }); startGame(); }, 300);
+  });
+}
+
+/* ---------- Taskbar / progress ---------- */
+function setCurrent(html){ $('#current').innerHTML = html; }
+function renderPips(){
+  const done = G.results.filter(r => r && r.complete).length;
+  $('#pips').innerHTML = Array.from({ length:TOTAL }, (_, i) => {
+    const r = G.results[i]; let cls = 'pending', mark = '', label = 'pending';
+    if (r && r.complete){
+      if (r.level === 'unacceptable'){ cls = 'rejected'; mark = '✕'; label = 'rejected'; }
+      else if (r.classOk && r.sgOk){ cls = 'ok'; mark = '✓'; label = 'completed, fully correct'; }
+      else { cls = 'partial'; mark = '✓'; label = 'completed, partly correct'; }
+    } else if (G.order.length && i === G.idx && G.phase !== 'done' && G.phase !== 'levels' && G.phase !== 'intro'){ cls = 'current'; label = 'in progress'; }
+    return `<span class="pip ${cls}" title="Proposal ${i+1}: ${label}" aria-label="Proposal ${i+1}: ${label}">${mark}</span>`;
+  }).join('');
+  $('#barFill').style.width = (done / TOTAL * 100) + '%';
+  $('#plabel').textContent = `${done}/${TOTAL}`;
+  $('#plabel').setAttribute('aria-label', `${done} of ${TOTAL} proposals assessed`);
+}
+function updateTaskbar(){
+  [['proposal','#taskProposal'],['radar','#taskRadar']].forEach(([n, sel]) => {
+    const b = $(sel); b.classList.toggle('open', isOpen(n)); b.classList.toggle('active', activeWin === n && isOpen(n));
+    b.setAttribute('aria-pressed', activeWin === n && isOpen(n));
+  });
+}
+
+/* ---------- Audio controls ---------- */
+const soundBtn = $('#soundBtn');
+function setSoundIcon(){
+  soundBtn.setAttribute('aria-pressed', A.on);
+  soundBtn.setAttribute('aria-label', A.on ? 'Sound on. Select to mute all sound' : 'Sound off. Select to turn sound on');
+  $('#soundIcon').innerHTML = A.on ? '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>'
+                                   : '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l5 6M22 9l-5 6"/>';
+}
+soundBtn.addEventListener('click', () => { ensureAudio(); A.on = !A.on; applyVolumes(); setSoundIcon(); if (A.on) sfx('toggle'); });
+const panel = $('#audioPanel'), audioBtn = $('#audioBtn');
+function togglePanel(show){
+  panel.hidden = !show; audioBtn.setAttribute('aria-expanded', show);
+  if (show) $('#volMaster').focus(); else audioBtn.focus();
+}
+audioBtn.addEventListener('click', () => togglePanel(panel.hidden));
+$('#apClose').addEventListener('click', () => togglePanel(false));
+panel.addEventListener('keydown', e => { if (e.key === 'Escape') togglePanel(false); });
+document.addEventListener('pointerdown', e => { if (!panel.hidden && !panel.contains(e.target) && !audioBtn.contains(e.target)) { panel.hidden = true; audioBtn.setAttribute('aria-expanded', false); } });
+$('#volMaster').addEventListener('input', e => { ensureAudio(); A.vol = e.target.value/100; if (!A.on && A.vol > 0){ A.on = true; setSoundIcon(); } applyVolumes(); });
+$('#volAmb').addEventListener('input', e => { ensureAudio(); A.ambVol = e.target.value/100; applyVolumes(); });
+$('#volFx').addEventListener('input', e => { ensureAudio(); A.fxVol = e.target.value/100; applyVolumes(); });
+$('#volFx').addEventListener('change', () => sfx('select'));
+$('#ambOn').addEventListener('change', e => { ensureAudio(); A.ambOn = e.target.checked; $('#volAmb').disabled = !A.ambOn; applyVolumes(); });
+$('#fxOn').addEventListener('change', e => { ensureAudio(); A.fxOn = e.target.checked; $('#volFx').disabled = !A.fxOn; applyVolumes(); });
+
+/* Subtle click on generic buttons; audio unlock on first interaction */
+document.addEventListener('pointerdown', ensureAudio, { once:true });
+document.addEventListener('keydown', ensureAudio, { once:true });
+document.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (b && !b.closest('.cards') && !b.classList.contains('sg') && !b.dataset.min && !b.dataset.close && b.id !== 'soundBtn') sfx('click');
+});
+
+$("#fontBtn").addEventListener("click", e => { const on = document.body.classList.toggle("big"); e.currentTarget.setAttribute("aria-pressed", on); e.currentTarget.setAttribute("aria-label", on ? "Normal text size" : "Larger text"); });
+$('#startBtn').addEventListener('click', begin);
+renderPips(); updateTaskbar();
+})();
+</script>
+</body>
+</html>
